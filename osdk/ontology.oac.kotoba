@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2022
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.paintcoatingsplantoperations.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2022")
+  (:iri-base "https://itonami.cloud/ns/paint-coatings-plant-operations#")
+
+  (class :paint-coatings-plant-operations/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:paint-coatings-plant-operations/DomainGovernedArtifact])
+    (:primary-key :paint-coatings-plant-operations/entityId)
+    (:required [:paint-coatings-plant-operations/entityId :paint-coatings-plant-operations/productType :paint-coatings-plant-operations/batchWeightKg :paint-coatings-plant-operations/viscosityPaS :paint-coatings-plant-operations/vocContentPercent :paint-coatings-plant-operations/pigmentDispersionQuality])
+    (:invariant "The advisor must never directly modify equipment state; all changes are proposed to the Governor for approval.")
+    (:meaning "Autonomous LLM advisor that coordinates back-office plant operations for paint, varnish, coating, printing-ink and mastic manufacturing."))
+
+  (class :paint-coatings-plant-operations/DispersionEquipment
+    (:extends [:kotoba/Resource])
+    (:implements [:paint-coatings-plant-operations/DomainGovernedArtifact])
+    (:primary-key :paint-coatings-plant-operations/entityId)
+    (:required [:paint-coatings-plant-operations/entityId :paint-coatings-plant-operations/equipmentType :paint-coatings-plant-operations/operatingHours :paint-coatings-plant-operations/lastMaintenanceDate :paint-coatings-plant-operations/isOperational])
+    (:invariant "Every Governor decision must produce an append-only AuditLedgerEntry before any state mutation is committed.")
+    (:meaning "Independent Governor backed by a langgraph-clj StateGraph that validates, approves or rejects advisor proposals and enforces safety and qual"))
+
+  (class :paint-coatings-plant-operations/TintingFillingLine
+    (:extends [:kotoba/Resource])
+    (:implements [:paint-coatings-plant-operations/DomainGovernedArtifact])
+    (:primary-key :paint-coatings-plant-operations/entityId)
+    (:required [:paint-coatings-plant-operations/entityId :paint-coatings-plant-operations/lineCapacityPerHour :paint-coatings-plant-operations/lastCalibrationDate :paint-coatings-plant-operations/isCalibrated])
+    (:invariant "A batch whose pigmentDispersionQuality is 'coarse' must not advance to the TintingFillingLine link without an explicit Governor override.")
+    (:meaning "Quality gate that evaluates pigment-dispersion-quality measurements against product-family thresholds before a batch proceeds to tinting and"))
+
+  (class :paint-coatings-plant-operations/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:paint-coatings-plant-operations/DomainGovernedArtifact])
+    (:primary-key :paint-coatings-plant-operations/entityId)
+    (:required [:paint-coatings-plant-operations/entityId :paint-coatings-plant-operations/concernType :paint-coatings-plant-operations/severityLevel :paint-coatings-plant-operations/detectedAt :paint-coatings-plant-operations/isResolved])
+    (:invariant "Any batch with vocContentPercent above the regulatory limit for its productType must have an open SafetyConcern of type 'voc-emission' befor")
+    (:meaning "Continuous monitor that tracks VOC-content-percent across active production batches and triggers SafetyConcern records when thresholds are e"))
+
+  (class :paint-coatings-plant-operations/OutboundShipment
+    (:extends [:kotoba/Resource])
+    (:implements [:paint-coatings-plant-operations/DomainGovernedArtifact])
+    (:primary-key :paint-coatings-plant-operations/entityId)
+    (:required [:paint-coatings-plant-operations/entityId :paint-coatings-plant-operations/destinationRegion :paint-coatings-plant-operations/totalWeightKg :paint-coatings-plant-operations/shippedAt :paint-coatings-plant-operations/isDelivered])
+    (:invariant "Once an AuditLedgerEntry is written with isImmutable=true, no subsequent action may alter its actionDescription, actorRole or recordedAt fie")
+    (:meaning "Immutable, append-only ledger that records every governance decision, operator action and automated recommendation for full traceability."))
+
+  (class :paint-coatings-plant-operations/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:paint-coatings-plant-operations/DomainGovernedArtifact])
+    (:primary-key :paint-coatings-plant-operations/entityId)
+    (:required [:paint-coatings-plant-operations/entityId :paint-coatings-plant-operations/actionDescription :paint-coatings-plant-operations/actorRole :paint-coatings-plant-operations/recordedAt :paint-coatings-plant-operations/isImmutable])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An append-only audit record capturing a governance decision, operator action or automated advisor recommendation within the plant operations workflow."))
+
+  (relation :paint-coatings-plant-operations/batchUsesEquipment
+    (:from :paint-coatings-plant-operations/ProductionBatch)
+    (:to :paint-coatings-plant-operations/DispersionEquipment)
+    (:foreign-key :paint-coatings-plant-operations/entityId))
+
+  (relation :paint-coatings-plant-operations/batchFillsOnLine
+    (:from :paint-coatings-plant-operations/ProductionBatch)
+    (:to :paint-coatings-plant-operations/TintingFillingLine)
+    (:foreign-key :paint-coatings-plant-operations/entityId))
+
+  (relation :paint-coatings-plant-operations/batchShippedAs
+    (:from :paint-coatings-plant-operations/ProductionBatch)
+    (:to :paint-coatings-plant-operations/OutboundShipment)
+    (:foreign-key :paint-coatings-plant-operations/entityId))
+
+  (relation :paint-coatings-plant-operations/equipmentRaisesConcern
+    (:from :paint-coatings-plant-operations/DispersionEquipment)
+    (:to :paint-coatings-plant-operations/SafetyConcern)
+    (:foreign-key :paint-coatings-plant-operations/entityId))
+
+  (relation :paint-coatings-plant-operations/concernAuditedIn
+    (:from :paint-coatings-plant-operations/SafetyConcern)
+    (:to :paint-coatings-plant-operations/AuditLedgerEntry)
+    (:foreign-key :paint-coatings-plant-operations/entityId))
+
+  (action :paint-coatings-plant-operations/log-production-batch
+    (:target :paint-coatings-plant-operations/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new production batch record with product-type, weight, viscosity, VOC-content and pigment-dispersion-quality measurements."))
+
+  (action :paint-coatings-plant-operations/flag-safety-concern
+    (:target :paint-coatings-plant-operations/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raise a new safety concern with concern type, severity level and detection timestamp for VOC emissions, worker exposure, equipment malfunction or chemical handling."))
+
+  (action :paint-coatings-plant-operations/schedule-equipment-maintenance
+    (:target :paint-coatings-plant-operations/DispersionEquipment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Update the last maintenance date and reset cumulative operating hours for a dispersion equipment unit."))
+
+  (action :paint-coatings-plant-operations/dispatch-outbound-shipment
+    (:target :paint-coatings-plant-operations/OutboundShipment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create and dispatch a new outbound shipment record linking finished batches to a destination region."))
+
+  (action :paint-coatings-plant-operations/append-audit-ledger-entry
+    (:target :paint-coatings-plant-operations/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable entry to the audit ledger recording a governance decision, operator action or advisor recommendation."))
+
+)
